@@ -1274,6 +1274,9 @@ function spawnDroneVisual(color){
   droneMeshes.push(g);
 }
 
+/* Admin-Cheats (HUB) */
+const NXS_CHEAT = {god:false, warp:false};
+
 /* ============== SPIELZUSTAND ============== */
 const state = {
   inventory:{metal:0, crystal:0, gas:0, exotic:0},
@@ -1810,6 +1813,7 @@ function animate(){
     const maxTier = state.unlocks.warp3?3:(state.unlocks.warp2?2:1);
     const baseAccel = 90;
     const boostHeld = keys['ShiftLeft']||keys['ShiftRight'];
+    if(NXS_CHEAT.warp) state.warpCharge = 1;
     state.warping = boostHeld && state.warpCharge>0.02;
 
     let accel = 0;
@@ -1863,7 +1867,7 @@ function animate(){
         if(dist < minDist){
           const n = dist>0.001? toShip.normalize() : new THREE.Vector3(0,0,1);
           const vn = state.velocity.dot(n);
-          if(vn < -230){
+          if(vn < -230 && !NXS_CHEAT.god){
             spawnExplosion(ship.position.clone(), new THREE.Color(0xff5533));
             toast('SCHIFF HAVARIERT! Notfall-Rematerialisierung aktiviert — Rohstoffe teilweise verloren.', true);
             ship.position.copy(g2.center).addScaledVector(new THREE.Vector3(0.3,0.2,1), 2400);
@@ -2084,6 +2088,14 @@ applyRenderDistance('mid');
 applyControlMode(controlMode);
 load();
 updateHUD();
+/* Admin-Cheats über das HUB-Panel (nur wenn nxs-net.js geladen und Admin) */
+try{ if(window.NXS_NET && NXS_NET.addCheat){
+  NXS_NET.addCheat({name:'Unverwundbar (kein Absturz)', type:'toggle', run:function(v){ NXS_CHEAT.god=!!v; }});
+  NXS_NET.addCheat({name:'Unendlich Warp-Energie', type:'toggle', run:function(v){ NXS_CHEAT.warp=!!v; if(v) state.warpCharge=1; }});
+  NXS_NET.addCheat({name:'+1000 Rohstoffe (alle)', type:'button', run:function(){ ['metal','crystal','gas','exotic'].forEach(function(k){ state.inventory[k]+=1000; }); updateHUD(); }});
+  NXS_NET.addCheat({name:'Alles freischalten', type:'button', run:function(){ UNLOCK_THRESHOLDS.forEach(function(u){ state.unlocks[u.key]=true; }); state.distance=Math.max(state.distance,11000); updateHUD(); toast('ADMIN: Alles freigeschaltet', true); }});
+  NXS_NET.addCheat({name:'Schiff stoppen', type:'button', run:function(){ state.velocity.set(0,0,0); }});
+}}catch(e){ console.warn('NXS cheats', e); }
 document.getElementById('galaxytag').textContent = `${galaxies[0].name} · ${galaxies[0].starType.name}`;
 animate();
 
